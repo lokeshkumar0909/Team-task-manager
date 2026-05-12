@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import type { TaskStatus } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
+import { routeParam } from "../lib/routeParams.js";
 import { canDeleteTask, canEditTask } from "../lib/rbac.js";
 import { loadProjectMember, type ProjectMemberRequest } from "../middleware/projectMember.js";
 
@@ -26,7 +27,7 @@ const updateTaskSchema = z.object({
 tasksRouter.use(loadProjectMember);
 
 tasksRouter.get("/", async (req: ProjectMemberRequest, res) => {
-  const projectId = req.params.projectId;
+  const projectId = req.projectId!;
   const tasks = await prisma.task.findMany({
     where: { projectId },
     include: {
@@ -57,7 +58,7 @@ tasksRouter.post("/", async (req: ProjectMemberRequest, res) => {
     return;
   }
   const userId = req.userId!;
-  const projectId = req.params.projectId;
+  const projectId = req.projectId!;
   const role = req.membership!.role;
   const body = parsed.data;
 
@@ -132,8 +133,8 @@ tasksRouter.patch("/:taskId", async (req: ProjectMemberRequest, res) => {
   }
   const userId = req.userId!;
   const role = req.membership!.role;
-  const projectId = req.params.projectId;
-  const taskId = req.params.taskId;
+  const projectId = req.projectId!;
+  const taskId = routeParam(req.params.taskId);
 
   const existing = await prisma.task.findFirst({
     where: { id: taskId, projectId },
@@ -216,8 +217,8 @@ tasksRouter.patch("/:taskId", async (req: ProjectMemberRequest, res) => {
 tasksRouter.delete("/:taskId", async (req: ProjectMemberRequest, res) => {
   const userId = req.userId!;
   const role = req.membership!.role;
-  const projectId = req.params.projectId;
-  const taskId = req.params.taskId;
+  const projectId = req.projectId!;
+  const taskId = routeParam(req.params.taskId);
 
   const existing = await prisma.task.findFirst({
     where: { id: taskId, projectId },

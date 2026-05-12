@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
+import { routeParam } from "../lib/routeParams.js";
 import {
   loadProjectMember,
   requireProjectAdmin,
@@ -22,7 +23,7 @@ membersRouter.use(loadProjectMember);
 
 membersRouter.get("/", async (req: ProjectMemberRequest, res) => {
   const members = await prisma.projectMember.findMany({
-    where: { projectId: req.params.projectId },
+    where: { projectId: req.projectId! },
     include: {
       user: { select: { id: true, name: true, email: true } },
     },
@@ -49,7 +50,7 @@ membersRouter.post("/", requireProjectAdmin, async (req: ProjectMemberRequest, r
     res.status(404).json({ error: "No user with that email. They must sign up first." });
     return;
   }
-  const projectId = req.params.projectId;
+  const projectId = req.projectId!;
   const existing = await prisma.projectMember.findUnique({
     where: { projectId_userId: { projectId, userId: user.id } },
   });
@@ -78,8 +79,8 @@ membersRouter.patch(
       res.status(400).json({ error: parsed.error.flatten() });
       return;
     }
-    const projectId = req.params.projectId;
-    const userId = req.params.userId;
+    const projectId = req.projectId!;
+    const userId = routeParam(req.params.userId);
     const project = await prisma.project.findUnique({ where: { id: projectId } });
     if (userId === project?.ownerId && parsed.data.role === "MEMBER") {
       res.status(400).json({ error: "Project owner cannot be demoted to member" });
@@ -104,8 +105,8 @@ membersRouter.delete(
   "/:userId",
   requireProjectAdmin,
   async (req: ProjectMemberRequest, res) => {
-    const projectId = req.params.projectId;
-    const userId = req.params.userId;
+    const projectId = req.projectId!;
+    const userId = routeParam(req.params.userId);
     const project = await prisma.project.findUnique({ where: { id: projectId } });
     if (userId === project?.ownerId) {
       res.status(400).json({ error: "Cannot remove project owner" });

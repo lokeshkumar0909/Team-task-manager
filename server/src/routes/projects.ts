@@ -85,7 +85,7 @@ projectsRouter.get(
   loadProjectMember,
   async (req: ProjectMemberRequest, res) => {
     const project = await prisma.project.findUnique({
-      where: { id: req.params.projectId },
+      where: { id: req.projectId! },
       include: {
         owner: { select: { id: true, name: true, email: true } },
         members: {
@@ -132,7 +132,7 @@ projectsRouter.patch(
     }
     const data = parsed.data;
     const project = await prisma.project.update({
-      where: { id: req.params.projectId },
+      where: { id: req.projectId! },
       data: {
         ...(data.name !== undefined && { name: data.name }),
         ...(data.description !== undefined && { description: data.description }),
@@ -153,7 +153,7 @@ projectsRouter.delete(
   loadProjectMember,
   requireProjectAdmin,
   async (req: ProjectMemberRequest, res) => {
-    await prisma.project.delete({ where: { id: req.params.projectId } });
+    await prisma.project.delete({ where: { id: req.projectId! } });
     res.status(204).send();
   }
 );

@@ -1,6 +1,7 @@
 import type { Response, NextFunction } from "express";
 import type { MemberRole } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
+import { routeParam } from "../lib/routeParams.js";
 import type { AuthedRequest } from "./auth.js";
 
 export type ProjectMemberRequest = AuthedRequest & {
@@ -14,7 +15,7 @@ export async function loadProjectMember(
   next: NextFunction
 ) {
   const userId = req.userId;
-  const projectId = req.params.projectId ?? req.params.id;
+  const projectId = routeParam(req.params.projectId ?? req.params.id);
   if (!userId || !projectId) {
     res.status(400).json({ error: "Missing project context" });
     return;
